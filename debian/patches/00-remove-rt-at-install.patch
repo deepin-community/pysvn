@@ -1,0 +1,19 @@
+Description: Remove setup of -Wl and --rpath flags due to binary installation
+ was ignoring initial configuration values. Issue needs further investigation
+Author: Josue Ortega <josue@debian.org>
+Last-Update: 2020-08-16
+
+--- a/Source/setup_configure.py
++++ b/Source/setup_configure.py
+@@ -1305,11 +1305,6 @@
+                 '-L%(SVN_LIB)s',
+                 '-L%(APR_LIB)s',
+                 ]
+-        if not self.setup.options.hasOption( '--norpath' ):
+-            py_ld_libs.extend( [
+-                    '-Wl,--rpath',
+-                    '-Wl,%(SVN_LIB)s'
+-                    ] )
+         py_ld_libs.extend( [
+                 '-lsvn_client-1',
+                 '-lsvn_repos-1',

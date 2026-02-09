@@ -1,0 +1,86 @@
+From: Josue Ortega <josue@debian.org>
+Date: Sat, 2 Nov 2019 16:26:58 -0700
+Subject: Set the library path for the right architecture
+
+Last-Update: 2019-02-21
+---
+ Source/setup_configure.py | 40 ++++++++++++++++++++++++++++++++++++++--
+ 1 file changed, 38 insertions(+), 2 deletions(-)
+
+--- a/Source/setup_configure.py
++++ b/Source/setup_configure.py
+@@ -14,11 +14,37 @@
+ #
+ import sys
+ import os
++import subprocess
+ import sysconfig
+ 
+ import xml.dom.minidom
+ import xml.sax
+ 
++def get_debian_lib_directory():
++    debian_lib_path = "/usr/lib/%(arch_name)s"
++    _process = subprocess.Popen(["dpkg-architecture", "-qDEB_HOST_MULTIARCH"],
++                               stdout=subprocess.PIPE)
++    _stdout, _stderr = _process.communicate()
++
++    if _stderr is not None:
++        return None
++
++    _arch = None
++
++    if type(_stdout) == type(str()):
++        _arch = _stdout.replace("\n", "")
++    elif type(_stdout) == type(bytes()):
++        _arch = _stdout.decode("utf-8").replace("\n", "")
++
++    _debian_lib_path = debian_lib_path % {
++        "arch_name" : _arch
++    }
++
++    print('Debian lib directory %s\n', _debian_lib_path)
++
++    return _debian_lib_path
++
++
+ class SetupError(Exception):
+     pass
+ 
+@@ -1182,6 +1208,8 @@
+     def __init__( self, setup ):
+         CompilerGCC.__init__( self, setup )
+ 
++        _debian_arch = get_debian_lib_directory()
++
+         self._find_paths_pycxx_dir = [
+                         sysconfig.get_path('include'), # typical Linux
+                         '/usr/include'
+@@ -1208,8 +1236,13 @@
+                         '/usr/local/lib64',                     # typical 64bit Linux
+                         '/usr/local/lib',                       # typical *BSD
+                         '/usr/pkg/lib',                         # netbsd
+-                        '/usr/lib/x86_64-linux-gnu',            # debian/unbuntu
++                        # '/usr/lib/x86_64-linux-gnu',          # debian/unbuntu
+                         ]
++
++        if _debian_arch is not None \
++           and _debian_arch not in self._find_paths_svn_lib:
++            self._find_paths_svn_lib.append(_debian_arch)
++
+         self._find_paths_apr_inc = [
+                         '/usr/include/apr-1',                   # typical Linux
+                         '/usr/include/apr-1.0',                 # typical Linux
+@@ -1228,8 +1261,11 @@
+                         '/usr/local/lib',                       # typical *BSD
+                         '/usr/local/apr/lib',                   # Mac OS X www.metissian.com
+                         '/usr/pkg/lib',                         # netbsd
+-                        '/usr/lib/x86_64-linux-gnu',            # debian/unbuntu
++                        # '/usr/lib/x86_64-linux-gnu',          # debian/unbuntu
+                         ]
++        if _debian_arch is not None \
++           and _debian_arch not in self._find_paths_apr_lib:
++            self._find_paths_apr_lib.append(_debian_arch)
+ 
+         self._completeInit()
+ 
